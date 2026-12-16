@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "ernaehrungsplaner-916c1"
+  },
+  "targets": {
+    "ernaehrungsplaner-916c1": {
+      "hosting": {
+        "routinenplaner": [
+          "routinenplaner-916c1"
+        ]
+      }
+    }
+  }
+}
