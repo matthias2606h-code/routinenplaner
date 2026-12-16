@@ -1,17 +1,51 @@
-name: Deploy Routinenplaner to Firebase Hosting
+name: Planer ZIP Deploy
+
 on:
   push:
     branches:
       - main
+    paths:
+      - ernaehrungsplaner.zip
+      - tagesplaner.zip
+      - routinenplaner.zip
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
-  build_and_deploy:
+  deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: ZIP entpacken
+        env:
+          PLANER: ${{ github.event.repository.name }}
+        run: |
+          case "$PLANER" in
+            ernaehrungsplaner|tagesplaner|routinenplaner)
+              SITE="${PLANER}-916c1"
+              ;;
+            *)
+              echo "Unbekanntes Repository"
+              exit 1
+              ;;
+          esac
+
+          mkdir -p deployment
+          unzip -q "${PLANER}.zip" 'public/*' -d deployment
+          test -f deployment/public/index.html
+
+          echo '{"hosting":{"target":"planer","public":"public","headers":[{"source":"/sw.js","headers":[{"key":"Cache-Control","value":"no-cache"}]}]}}' > deployment/firebase.json
+
+          printf '{"projects":{"default":"ernaehrungsplaner-916c1"},"targets":{"ernaehrungsplaner-916c1":{"hosting":{"planer":["%s"]}}}}' "$SITE" > deployment/.firebaserc
+
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ERNAEHRUNGSPLANER_916C1 }}
           channelId: live
           projectId: ernaehrungsplaner-916c1
-          target: routinenplaner
+          target: planer
+          entryPoint: deployment
